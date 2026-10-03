@@ -6,12 +6,14 @@
 
 | Файл | Содержимое |
 |------|-----------|
-| `bot.types.ts` | CreateBotArgs, BotInstance, AccessControl, TelegramSender, BotRegistry, LogFunction, SendMessageArgs, EditMessageArgs |
+| `bot.types.ts` | CreateBotArgs, BotInstance, AccessControl, CreateAccessGuardArgs, AccessGuard, TelegramSender, BotRegistry, LogFunction, SendMessageArgs, EditMessageArgs |
+| `log.types.ts` | LeveledLogLevel (`info`/`warn`/`error`), LeveledLogFunction — журнал с уровнем для accessGuard и userClient |
+| `userClient.types.ts` | TelegramUserMessage, TelegramUserDeletedMessage, SubscribeUserUpdatesArgs, CreateUserClientArgs, UserClient, результаты приглашений, ConnectionWatchdog, LiveAlbumAssembler и внутренние аргументы слоя userClient |
 | `menu.types.ts` | FieldConfig, CallbackEncoder, ButtonConfig, KeyboardBuilder, NavigationStepSchema, NavigationSchema, MenuStepResult, MenuRouter, ActionRouter, StepHandlerMap, ActionHandlerMap, CreateMenuTreeArgs, MenuTree, BuildPresetKeyboardArgs |
 | `keyboard.types.ts` | RawInlineButton, RawInlineKeyboardMarkup |
 | `lifecycle.types.ts` | MenuSurface, MenuReplacer, LoadingController, LoadingHandle, BuildDismissReplyMarkupArgs, ReplaceMenuArgs |
 | `wizard.types.ts` | Wizard |
-| `input.types.ts` | InputState, InputStateManager, ValidateIntegerAndPositiveResult, ParseCommaSeparatedRangeResult |
+| `input.types.ts` | InputState, InputStateManager, ValidateIntegerAndPositiveResult, ParseCommaSeparatedRangeResult, NumericSettingConfig, NumericSettingTextSet, NumericSettingInput и результаты, CreateItemListEditorArgs, ItemListEditor, ItemListScreen, ItemListCallbackAction |
 | `message.types.ts` | MessageTracker, DeleteMessageListByIdArgs, FormattingMarkerItem |
 | `broadcast.types.ts` | BroadcastToRecipientsArgs, CreateBroadcasterArgs, SendAndPinArgs, Broadcaster, Reporter |
 | `command.types.ts` | CommandConfig, RegisterBotCommandsArgs |
@@ -100,6 +102,11 @@ Alias для `ReturnType<typeof Markup.inlineKeyboard>` из Telegraf.
 | `broadcast/broadcaster` | `broadcast/broadcastToRecipients`, `utils/pause`, `utils/constants`, `types/broadcast.types` |
 | `broadcast/reporter` | `types/broadcast.types` (через broadcaster) |
 | `command/commandRegistrar` | `types/command.types` |
+| `command/commandArgument` | полностью автономен |
+| `core/accessGuard` | `utils/errorDescription`, `types/bot.types`, Telegraf |
+| `input/numericSettingInput` | `input/inputStateManager`, `input/inputValidator`, `types/input.types` |
+| `input/itemListEditor` | `input/inputStateManager`, `types/input.types` |
+| `userClient/*` | gramjs (`telegram`), `utils/pause`, `utils/errorDescription`, `types/userClient.types`; от бот-слоя не зависит (см. user-client.md) |
 
 ### Standalone-модули (нет зависимостей от других модулей)
 
@@ -119,7 +126,7 @@ Alias для `ReturnType<typeof Markup.inlineKeyboard>` из Telegraf.
 
 ### Внешние зависимости
 
-Единственная runtime-зависимость: **telegraf ^4.16.3**.
+Runtime-зависимости: **telegraf ^4.16.3** и **telegram (gramjs) ^2.26.22** — только слой `userClient/`.
 
 Из telegraf используются:
 - `Telegraf` — класс бота (core/createBot, core/sender, types)

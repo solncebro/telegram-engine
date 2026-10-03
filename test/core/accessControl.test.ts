@@ -35,3 +35,24 @@ describe("createAccessControl", () => {
     expect(ac.isAllowedPeer("123")).toBe(true);
   });
 });
+
+describe("createAccessControl with shouldAllowAllWhenEmpty", () => {
+  it("denies everyone on an empty list when asked", () => {
+    const ac = createAccessControl({ allowedPeerList: [], shouldAllowAllWhenEmpty: false });
+
+    expect(ac.isAllowedPeer("123")).toBe(false);
+  });
+
+  it("keeps allowing everyone on an empty list by default", () => {
+    const ac = createAccessControl({ allowedPeerList: [], shouldAllowAllWhenEmpty: true });
+
+    expect(ac.isAllowedPeer("123")).toBe(true);
+  });
+
+  it("does not affect a non-empty list", () => {
+    const ac = createAccessControl({ allowedPeerList: ["1"], shouldAllowAllWhenEmpty: false });
+
+    expect(ac.isAllowedPeer("1")).toBe(true);
+    expect(ac.isAllowedPeer("2")).toBe(false);
+  });
+});

@@ -11,7 +11,8 @@ test/
 ├── message/        # deleteMessageList, markdownV2, messageTracker, splitMessage
 ├── input/          # inputStateManager, inputValidator
 ├── broadcast/      # broadcaster, reporter
-├── command/        # commandRegistrar
+├── command/        # commandRegistrar, commandArgument
+├── userClient/     # floodWait, requestRetry, chatId, albumAssembly, messageNormalizer, updateDispatcher, messagePager, inviteResult, connectionWatchdog, userSession, photoDownload, userClient
 ├── utils/          # pause
 └── exports.test.ts # проверка публичного API
 ```
@@ -144,3 +145,7 @@ interface TestData {
 - Тесты: `test/**/*.test.ts`
 - Coverage исключает: `src/index.ts`, `src/types/**`
 - Моки автоматически очищаются (`clearMocks: true`, `restoreMocks: true`)
+
+## userClient — настоящие объекты gramjs вместо моков
+
+Сообщения в тестах собираются настоящими конструкторами `Api.Message` / `Api.PeerChannel` / `Api.MessageMediaPhoto` (`test/userClient/telegramMessageFixture.ts`), поэтому геттеры gramjs (`chatId` → `-100<id>`) работают как вживую. Ошибки пауз — настоящие `FloodWaitError` / `SlowModeWaitError`, ошибки RPC — `RPCError`. Сеть в тестах не трогается: диспетчер, пагинатор, сторож и вход тестируются через свои аргументы-функции (`fetchPage`, `probe`/`reconnect`, фейковый клиент сессии).

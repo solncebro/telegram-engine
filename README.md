@@ -14,7 +14,7 @@
 yarn add @solncebro/telegram-engine
 ```
 
-Единственная runtime-зависимость — `telegraf ^4.16.3` (устанавливается автоматически).
+Runtime-зависимости — `telegraf ^4.16.3` (боты) и `telegram ^2.26.22` (gramjs, клиент пользовательского аккаунта, раздел 8); устанавливаются автоматически.
 
 ---
 
@@ -147,7 +147,34 @@ ac.removePeer("456");
 // Пустой список = разрешено всем
 const openAc = createAccessControl({ allowedPeerList: [] });
 openAc.isAllowedPeer("любой");  // true
+
+// Пустой список = никому (0.6.0), по умолчанию поведение прежнее
+const closedAc = createAccessControl({ allowedPeerList: [], shouldAllowAllWhenEmpty: false });
+closedAc.isAllowedPeer("любой");  // false
 ```
+
+#### createAccessGuard — Единые ворота для всех обновлений (0.6.0)
+
+Чужой чат не должен дотянуться до обработчика ни командой, ни текстом, ни reply-кнопкой, ни нажатием inline-кнопки.
+
+```typescript
+import { createAccessGuard } from "@solncebro/telegram-engine";
+
+const accessGuard = createAccessGuard({
+  isAllowedChatId: (chatId) => accessControl.isAllowedPeer(chatId),
+  onLog: (level, message, data) => logger[level](data, message),
+  shouldLogHandledUpdates: true, // строки «получено / обработано за N мс»
+});
+
+// Вариант 1: middleware — закрывает все виды обновлений разом (ставить первым)
+bot.use(accessGuard.middleware);
+
+// Вариант 2: обёртка отдельных обработчиков
+bot.command("menu", (ctx) => accessGuard.guard(ctx, () => showMenu(ctx)));
+bot.on("callback_query", (ctx) => accessGuard.guard(ctx, () => handleCallback(ctx)));
+```
+
+Чужаку — молчание; нажатие чужаком inline-кнопки получает пустой `answerCbQuery` (иначе кнопка крутится). Каждый чужой чат пишется в журнал один раз за жизнь процесса. Ошибка обработчика логируется, не бросается.
 
 #### createSender — Отправка сообщений
 
@@ -557,6 +584,83 @@ parseCommaSeparatedRange("-50,50");   // { isValid: true, values: { from: -50, t
 parseCommaSeparatedRange("abc,200");  // { isValid: false, errorMessage: "Invalid 'from' value..." }
 ```
 
+#### createNumericSettingInput — Правка числовой настройки (0.6.0)
+
+Поток «кнопка → подсказка → число → проверка → сохранение → перерисовка» одинаков во всех ботах.
+
+```typescript
+import { createNumericSettingInput } from "@solncebro/telegram-engine";
+
+type SettingKey = "baseVolume" | "leverage" | "cooldownMinutes";
+
+const numericInput = createNumericSettingInput<SettingKey>({
+  settingConfigByKey: {
+    baseVolume: { label: "Base volume", hint: "USDT per trade" },
+    leverage: { label: "Leverage", isIntegerRequired: true, min: 1, max: 20 },
+    cooldownMinutes: { label: "Cooldown", isZeroAllowed: true, hint: "0 disables it" },
+  },
+  saveValue: ({ key, value }) => settingsStore.update({ [key]: value }),
+  onSaved: ({ chatId, key }) => redrawSettingScreen(chatId, key),
+});
+
+// нажатие кнопки «изменить»
+const promptText = numericInput.beginEdit(chatId, "leverage"); // 'Enter a new value for "Leverage"'
+await ctx.reply(promptText ?? "Unknown setting");
+
+// текстовое сообщение
+const result = await numericInput.handleText({ chatId, text });
+
+if (result.kind === "invalid") {
+  await ctx.reply(`❌ ${result.errorText}`); // ожидание ввода сохраняется
+}
+```
+
+`handleText` возвращает `notPending` (ничего не ждём или пришла команда `/…`), `invalid` или `saved`.
+
+Свои тексты (например, русский бот) и запятая как десятичный разделитель — через `textSet` и `isCommaDecimalAccepted`:
+
+```typescript
+const numericInput = createNumericSettingInput<SettingKey>({
+  settingConfigByKey: { /* ... */ },
+  saveValue: ({ key, value }) => settingsStore.update({ [key]: value }),
+  textSet: {
+    prompt: (config) => `Новое значение для «${config.label}»`,
+    positiveRequired: "Нужно положительное число.",
+    sendAgain: "Отправьте число ещё раз.",
+  },
+  isCommaDecimalAccepted: true, // "0,1" читается как 0.1
+});
+```
+
+`textSet` — частичный `NumericSettingTextSet`, накладывается поверх `DEFAULT_NUMERIC_SETTING_TEXT_SET` (сегодняшние английские тексты); незаданные поля остаются английскими. `isCommaDecimalAccepted` по умолчанию выключен — старые боты не меняют поведение.
+
+#### createItemListEditor — Редактор списка (0.6.0)
+
+Экран «каждый элемент — кнопка удаления, внизу ➕ Add» и ввод новых элементов через пробел или запятую.
+
+```typescript
+import { createItemListEditor } from "@solncebro/telegram-engine";
+
+const listEditor = createItemListEditor({
+  readItemList: (listKey) => settings[listKey] ?? [],
+  writeItemList: ({ listKey, itemList }) => settingsStore.update({ [listKey]: itemList }),
+  getListTitle: (listKey) => `🚫 ${listKey}`,
+  normalizeItem: (item) => item.toUpperCase(),
+});
+
+const screen = await listEditor.renderList("blacklist");
+await ctx.reply(screen.text, { reply_markup: { inline_keyboard: [...screen.inlineKeyboard, footerRow] } });
+
+// в обработчике callback_query
+const action = listEditor.parseCallbackData(callbackData);
+
+if (action?.kind === "add") await ctx.reply(listEditor.beginAdd(chatId, action.listKey));
+if (action?.kind === "delete") await listEditor.deleteItem(action.listKey, action.item);
+
+// в обработчике текста
+const added = await listEditor.handleText({ chatId, text }); // { kind: "added", addedItemList, itemList } | { kind: "notPending" }
+```
+
 ---
 
 ### 4. Message — Работа с сообщениями
@@ -826,6 +930,18 @@ await registerBotCommands({
 4. `bot.on("message", ...)` — если передан.
 5. `bot.catch(...)` — catch-all для необработанных ошибок.
 
+#### Аргументы команд (0.6.0)
+
+```typescript
+import { parseYesNoArgument, buildCommandNameFromKey } from "@solncebro/telegram-engine";
+
+parseYesNoArgument("yes");   // true  ("true" тоже)
+parseYesNoArgument("False"); // false ("no" тоже)
+parseYesNoArgument("maybe"); // null
+
+buildCommandNameFromKey("baseVolume"); // "base_volume" — имя команды из ключа настройки
+```
+
 ---
 
 ### 7. Utils
@@ -839,6 +955,60 @@ await pause(1000); // 1 секунда
 // Константы
 TELEGRAM_MESSAGE_MAX_LENGTH; // 3500
 ```
+
+---
+
+### 8. User Client — Пользовательский аккаунт Telegram (0.6.0)
+
+Чтение каналов от имени обычного аккаунта (не бота) через gramjs: поток новых, изменённых и удалённых сообщений, история с места остановки, альбомы одним сообщением, фото в память, проверка приглашений без вступления, сторож соединения.
+
+```typescript
+import { createUserClient } from "@solncebro/telegram-engine";
+
+const userClient = createUserClient({
+  apiId: config.telegramApiId,
+  apiHash: config.telegramApiHash,
+  sessionString: config.telegramSession,
+  onSessionChanged: (session) => secretStore.save(session), // строка в журнал не пишется
+  onLog: (level, message, data) => logger[level](data, message),
+  onConnectionLost: (error) => alert(`Telegram connection lost: ${String(error)}`),
+  onConnectionRestored: () => fillGapForAllChannels(), // догрузка пропуска через iterateHistory
+  // watchdogIntervalMs: 60_000, albumWaitMs: 1500, libraryLogLevel: "error"
+});
+
+await userClient.start(); // без авторизации и без loginPrompt — понятная ошибка, никаких вопросов в консоль
+
+const unsubscribe = userClient.subscribe({
+  chatIdList: ["-1002260702759", "2464386332"], // и «-100<id>», и голый id канала
+  onNewMessage: async (message) => handleSignal(message),     // альбом приходит ОДНИМ сообщением
+  onEditedMessage: async (message) => handleEdit(message),
+  onDeletedMessage: async ({ chatId, messageIdList }) => handleDelete(chatId, messageIdList),
+});
+
+// First start without history: remember only where the channel is now.
+const latestMessageId = await userClient.getLatestMessageId(chatId);
+
+for await (const message of userClient.iterateHistory({ chatId, afterMessageId: lastSeenMessageId })) {
+  await handleSignal(message); // по возрастанию id, альбомы склеены
+}
+
+const photo = await userClient.downloadPhoto(message.partList[0]); // Buffer | null
+
+const invite = await userClient.checkInvite("pofsLgIQJAkwNWMy");
+// { status: "member", chatId: "-100…", title } | { status: "notMember", title, participantsCount, isRequestNeeded, … } | { status: "invalid", reason }
+// userClient.joinByInvite(hash) — вступает ТОЛЬКО по явному вызову
+// userClient.listJoinedChannels() — каналы, где аккаунт уже состоит (без приглашения)
+
+await userClient.stop(); // досылает недособранные альбомы, отключается
+```
+
+Модель `TelegramUserMessage`: `chatId` (строка, `-100<id>` для каналов), `messageId` (первая часть), `messageIdList`, `senderId`, `date` и `editDate` в миллисекундах, `text` (подпись альбома с той части, где она есть), `replyToMessageId`, `groupedId`, `partList` (сырые `Api.Message`), `photoCount`, `raw`.
+
+Важно:
+- Telegram **не гарантирует** события удаления; для личек и малых групп chatId удаления неизвестен (`null`) — такие события получают только подписки без фильтра.
+- Правка части альбома приходит отдельным событием с одной частью в `partList` и тем же `groupedId`.
+- Нельзя запускать два клиента с одной сессией одновременно.
+- Вспомогательные функции: `toBareChannelId`, `toMarkedChannelChatId`, `isSameChannelChatId`, `extractMessageReplyInfo` (темы форумов), `extractRequiredWaitSeconds`, `runTelegramRequestWithRetry`, `iterateTelegramMessagePageList`, `iterateAssembledPostList`, `createLiveAlbumAssembler`, `createConnectionWatchdog`.
 
 ---
 
@@ -1282,7 +1452,8 @@ bot.bot.action("order_cancel", async (ctx) => {
 | `createBot` | core | Одиночный Telegraf-инстанс (с crash guard) |
 | `applyBotCrashGuard` | core | Защита long polling от падения одного handler'а |
 | `createSender` | core | Примитивы отправки (`sendMessage` с `replyMarkup`, `editMessageReplyMarkup`), привязанные к боту |
-| `createAccessControl` | core | Белый список peer ID |
+| `createAccessControl` | core | Белый список peer ID (`shouldAllowAllWhenEmpty`) |
+| `createAccessGuard` | core | Единые ворота для всех видов обновлений: `guard`, `middleware`, журнал чужих чатов |
 | `createCallbackEncoder` | menu | Кодирование callback_data (64-байтный лимит) |
 | `createKeyboardBuilder` | menu | Построение inline-клавиатур: `build` (плоский список, раскладка по `columnCount`), `buildRows` (явные ряды) |
 | `createNavigationSchema` | menu | Граф навигации с валидацией |
@@ -1306,6 +1477,12 @@ bot.bot.action("order_cancel", async (ctx) => {
 | `validatePositiveNumber` | input | Проверка `> 0` |
 | `validateIntegerAndPositive` | input | Проверка целое + положительное |
 | `parseCommaSeparatedRange` | input | Парсинг `"from,to"` |
+| `createNumericSettingInput` | input | Поток правки числовой настройки: подсказка → проверка → сохранение |
+| `validateNumericSettingValue` | input | Проверка числа по `NumericSettingConfig` |
+| `buildNumericSettingPromptText` | input | Текст подсказки для числовой настройки |
+| `DEFAULT_NUMERIC_SETTING_TEXT_SET` | input | Английские тексты по умолчанию (переопределяются через `textSet`) |
+| `createItemListEditor` | input | Экран списка с удалением по кнопке и добавлением вводом |
+| `parseListItemInput` | input | Разбор ввода «через пробел или запятую» |
 | `escapeMarkdownV2Text` | message | Экранирование спецсимволов |
 | `escapeMarkdownV2WithFormatting` | message | Экранирование с сохранением разметки |
 | `formatClickableText` | message | Оборачивание в backticks |
@@ -1319,6 +1496,15 @@ bot.bot.action("order_cancel", async (ctx) => {
 | `createBroadcaster` | broadcast | Рассылка всем получателям |
 | `createReporter` | broadcast | Retry-обёртка для рассылки |
 | `registerBotCommands` | command | Декларативная регистрация команд |
+| `parseYesNoArgument` | command | `yes/true` → true, `no/false` → false, иначе null |
+| `buildCommandNameFromKey` | command | `baseVolume` → `base_volume` |
+| `createUserClient` | userClient | Клиент пользовательского аккаунта (gramjs) |
+| `toBareChannelId` / `toMarkedChannelChatId` / `isSameChannelChatId` | userClient | Приведение id канала между «-100<id>» и голым видом |
+| `normalizeTelegramUserMessage` / `extractMessageReplyInfo` | userClient | Модель сообщения / данные ответа и темы |
+| `iterateAssembledPostList` / `createLiveAlbumAssembler` / `DEFAULT_ALBUM_WAIT_MS` | userClient | Склейка альбомов в истории и в потоке |
+| `extractRequiredWaitSeconds` / `runTelegramRequestWithRetry` | userClient | Паузы Telegram и повторы |
+| `iterateTelegramMessagePageList` | userClient | Постраничное чтение истории по возрастанию |
+| `createConnectionWatchdog` / `DEFAULT_WATCHDOG_INTERVAL_MS` / `DEFAULT_PROBE_TIMEOUT_MS` | userClient | Сторож соединения |
 | `pause` | utils | `setTimeout` в Promise |
 | `TELEGRAM_MESSAGE_MAX_LENGTH` | utils | 3500 |
 | `TELEGRAM_MESSAGE_SPLIT_LIMIT` | message | 3500 (лимит по умолчанию для разбиения по абзацам) |

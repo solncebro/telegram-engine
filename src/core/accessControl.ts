@@ -5,12 +5,13 @@ import type {
 
 const createAccessControl = ({
   allowedPeerList,
+  shouldAllowAllWhenEmpty = true,
 }: CreateAccessControlArgs): AccessControl => {
   const peerSet = new Set(allowedPeerList);
 
   const isAllowedPeer = (peer: string): boolean => {
     if (peerSet.size === 0) {
-      return true;
+      return shouldAllowAllWhenEmpty;
     }
 
     return peerSet.has(peer);

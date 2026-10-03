@@ -1,6 +1,6 @@
 {
   "name": "@solncebro/telegram-engine",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Universal TypeScript library for Telegram bots with menu system, broadcasting, and message management",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -54,7 +54,8 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
-    "telegraf": "^4.16.3"
+    "telegraf": "^4.16.3",
+    "telegram": "^2.26.22"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",

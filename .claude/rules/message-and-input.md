@@ -209,3 +209,34 @@ createInputStateManager<TAction, TData>() → InputStateManager<TAction, TData>
 - Не 2 части → `"Invalid format..."`
 - NaN значение → `"Invalid 'from'/'to' value..."`
 - Обе части пусты → `"At least one value must be specified."`
+
+### numericSettingInput.ts — Правка числовой настройки (0.6.0)
+
+```
+createNumericSettingInput<TKey>({ settingConfigByKey, saveValue, onSaved? }) → NumericSettingInput<TKey>
+```
+
+Общий поток «подсказка → ввод → проверка → сохранение → перерисовка» (из rubber `TelegramInterface.ts` handleText ~:2038 и подсказки ~:1596-1607). Состояние — внутренний `createInputStateManager` по chatId.
+
+- `NumericSettingConfig`: `label`, `hint?`, `isZeroAllowed?` (0 разрешён — обычно «выключено»), `isIntegerRequired?`, `min?`, `max?` (включительно).
+- `beginEdit(chatId, key)` → текст подсказки (по умолчанию `Enter a new value for "<label>"` + строка hint) или `null` для неизвестного ключа. Отправку делает потребитель.
+- `handleText({ chatId, text })` → `notPending` (ничего не ждём или текст — команда `/…`), `invalid` (`errorText` с хвостом «Send the number again.»; ожидание сохраняется), `saved` (`saveValue`, затем сброс ожидания, затем `onSaved`).
+- `validateNumericSettingValue(value, config, textSet?)` — чистая проверка: конечное число; при `isZeroAllowed` ≥ 0, иначе `validatePositiveNumber`; целое; min/max. Возвращает текст ошибки или `null`.
+- `buildNumericSettingPromptText(config, textSet?)` — текст подсказки; `textSet?` — последний необязательный аргумент, по умолчанию `DEFAULT_NUMERIC_SETTING_TEXT_SET`.
+- `cancel(chatId)`, `getPendingKey(chatId)`.
+- `textSet?: Partial<NumericSettingTextSet>` в `createNumericSettingInput` — свои тексты (подсказка `prompt(config)`, каждая ошибка, хвост `sendAgain`), накладываются поверх `DEFAULT_NUMERIC_SETTING_TEXT_SET` (сегодняшние английские тексты); для приложений на другом языке (например, русский бот).
+- `isCommaDecimalAccepted?: boolean` в `createNumericSettingInput` (по умолчанию `false`) — «0,1» читается как `0.1` (запятая → точка перед `Number(...)`, только для `/^-?\d+,\d+$/`); «1,2,3» по-прежнему отклоняется.
+
+### itemListEditor.ts — Редактор списка строк (0.6.0)
+
+```
+createItemListEditor({ readItemList, writeItemList, getListTitle, normalizeItem?, addButtonText?, addCallbackPrefix?, deleteCallbackPrefix? }) → ItemListEditor
+```
+
+Экран списка «элемент — кнопка удаления, внизу ➕» (из coin-listing `telegramMenuController.ts:612-804`, `settingsScreens.ts:275`).
+
+- `renderList(listKey)` → `{ text, inlineKeyboard, itemList }`; кнопки: `❌ <item>` c `ld:<listKey>:<item>`, `➕ Add` c `la:<listKey>` (префиксы настраиваются; помнить о пределе 64 байта у callback_data). Ряд Назад/Закрыть добавляет потребитель.
+- `beginAdd(chatId, listKey)` → текст подсказки; `handleText` → `notPending` или `added` (`addedItemList` — только новых, запись только если есть новые).
+- `deleteItem(listKey, item)` → новый список (запись только если элемент был).
+- `parseCallbackData(data)` → `{ kind: "add", listKey }` / `{ kind: "delete", listKey, item }` / `null`.
+- `parseListItemInput(text, normalizeItem?)` — разбиение по пробелам и запятым, без пустых и повторов.

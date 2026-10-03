@@ -5,6 +5,7 @@ export { applyBotCrashGuard } from "./core/botCrashGuard";
 export { createBotRegistry } from "./core/botRegistry";
 export { createSender } from "./core/sender";
 export { createAccessControl } from "./core/accessControl";
+export { createAccessGuard } from "./core/accessGuard";
 
 export { createCallbackEncoder } from "./menu/callbackEncoder";
 export { createKeyboardBuilder } from "./menu/keyboardBuilder";
@@ -29,6 +30,16 @@ export {
   validateIntegerAndPositive,
   parseCommaSeparatedRange,
 } from "./input/inputValidator";
+export {
+  createNumericSettingInput,
+  validateNumericSettingValue,
+  buildNumericSettingPromptText,
+  DEFAULT_NUMERIC_SETTING_TEXT_SET,
+} from "./input/numericSettingInput";
+export {
+  createItemListEditor,
+  parseListItemInput,
+} from "./input/itemListEditor";
 
 export {
   escapeMarkdownV2Text,
@@ -51,6 +62,35 @@ export { createBroadcaster } from "./broadcast/broadcaster";
 export { createReporter } from "./broadcast/reporter";
 
 export { registerBotCommands } from "./command/commandRegistrar";
+export {
+  parseYesNoArgument,
+  buildCommandNameFromKey,
+} from "./command/commandArgument";
+
+export { createUserClient } from "./userClient/userClient";
+export {
+  toBareChannelId,
+  toMarkedChannelChatId,
+  isSameChannelChatId,
+} from "./userClient/chatId";
+export {
+  createLiveAlbumAssembler,
+  iterateAssembledPostList,
+  DEFAULT_ALBUM_WAIT_MS,
+} from "./userClient/albumAssembly";
+export {
+  normalizeTelegramUserMessage,
+  extractMessageReplyInfo,
+} from "./userClient/messageNormalizer";
+export { extractRequiredWaitSeconds } from "./userClient/floodWait";
+export { runTelegramRequestWithRetry } from "./userClient/requestRetry";
+export { iterateTelegramMessagePageList } from "./userClient/messagePager";
+export {
+  createConnectionWatchdog,
+  DEFAULT_WATCHDOG_INTERVAL_MS,
+  DEFAULT_PROBE_TIMEOUT_MS,
+} from "./userClient/connectionWatchdog";
+export { mapJoinedChannelList } from "./userClient/joinedChannels";
 
 export { pause } from "./utils/pause";
 export {
@@ -64,6 +104,8 @@ export type {
   BotInstance,
   CreateAccessControlArgs,
   AccessControl,
+  CreateAccessGuardArgs,
+  AccessGuard,
   LogFunction,
   CreateSenderArgs,
   SendMessageArgs,
@@ -122,6 +164,25 @@ export type {
 export type { Wizard } from "./types/wizard.types";
 
 export type {
+  NumericSettingConfig,
+  NumericSettingTextSet,
+  NumericSettingValueArgs,
+  CreateNumericSettingInputArgs,
+  HandleSettingTextArgs,
+  InputNotPendingResult,
+  NumericSettingInvalidResult,
+  NumericSettingSavedResult,
+  NumericSettingInputResult,
+  NumericSettingInput,
+  WriteItemListArgs,
+  CreateItemListEditorArgs,
+  ItemListScreen,
+  ItemListAddCallbackAction,
+  ItemListDeleteCallbackAction,
+  ItemListCallbackAction,
+  ItemListAddedResult,
+  ItemListEditorTextResult,
+  ItemListEditor,
   InputState,
   InputStateManager,
   ValidateIntegerAndPositiveResult,
@@ -147,3 +208,37 @@ export type {
   CommandConfig,
   RegisterBotCommandsArgs,
 } from "./types/command.types";
+
+export type { LeveledLogLevel, LeveledLogFunction } from "./types/log.types";
+
+export type {
+  TelegramUserMessage,
+  TelegramUserDeletedMessage,
+  TelegramMessageReplyInfo,
+  TelegramGroupedIdValue,
+  GroupableTelegramMessage,
+  TelegramUserMessageHandler,
+  TelegramUserDeletedMessageHandler,
+  SubscribeUserUpdatesArgs,
+  CreateLiveAlbumAssemblerArgs,
+  PushAlbumPartArgs,
+  LiveAlbumAssembler,
+  RunTelegramRequestWithRetryArgs,
+  IterateTelegramMessagePageListArgs,
+  IterateUserHistoryArgs,
+  TelegramInviteMemberResult,
+  TelegramInviteNotMemberResult,
+  TelegramInviteInvalidResult,
+  TelegramInviteCheckResult,
+  TelegramInviteJoinedResult,
+  TelegramInviteRequestSentResult,
+  TelegramInviteAlreadyMemberResult,
+  TelegramInviteJoinResult,
+  TelegramJoinedChannel,
+  ConnectionWatchdogArgs,
+  ConnectionWatchdog,
+  UserLoginPrompt,
+  UserClientLibraryLogLevel,
+  CreateUserClientArgs,
+  UserClient,
+} from "./types/userClient.types";

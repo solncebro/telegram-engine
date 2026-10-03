@@ -5,15 +5,29 @@
 ## accessControl.ts
 
 ```
-createAccessControl({ allowedPeerList: string[] }) → AccessControl
+createAccessControl({ allowedPeerList: string[], shouldAllowAllWhenEmpty?: boolean }) → AccessControl
 ```
 
 Управляет белым списком peer ID (chatId). Хранит peer'ов во внутреннем `Set`.
 
-- `isAllowedPeer(peer)` — возвращает `true`, если peer в списке. **Если список пустой — разрешает всем** (open access).
+- `isAllowedPeer(peer)` — возвращает `true`, если peer в списке. **Если список пустой — разрешает всем** (open access) — поведение по умолчанию; `shouldAllowAllWhenEmpty: false` (0.6.0) делает пустой список «никому».
 - `addPeer(peer)` / `removePeer(peer)` — динамическое управление.
 
 Используется в `sender` и `commandRegistrar` для фильтрации входящих и исходящих взаимодействий.
+
+## accessGuard.ts (0.6.0)
+
+```
+createAccessGuard({ isAllowedChatId, onLog?, shouldLogHandledUpdates? }) → AccessGuard
+```
+
+Единые ворота для ЛЮБОГО вида обновления (команда, текст, reply-кнопка, нажатие inline-кнопки). Перенесено из rubber `TelegramInterface.ts` (`guard` / `logForeignChatOnce`, ~685-750).
+
+- `guard(ctx, run)` — для обёртки отдельных обработчиков (`bot.command("x", ctx => guard(ctx, () => ...))`); запускает `run` без ожидания, ошибка `run` логируется (`"error"`, `"Update handler failed"`), не бросается.
+- `middleware` — то же как Telegraf-middleware (`bot.use(accessGuard.middleware)`) — закрывает все виды обновлений разом.
+- Чужой чат (или обновление без чата): обработчик не вызывается; нажатие inline-кнопки получает пустой `answerCbQuery` (иначе кнопка крутится у нажавшего), остальное — молчание (ответ выдал бы, что бот жив). Каждый чужой чат логируется ОДИН раз за жизнь процесса (`"warn"`, `{ chatId, updateType }`); `getForeignChatIdList()` — кого уже отсекли.
+- `shouldLogHandledUpdates: true` — строки `"Update received"` / `"Update handled"` с `durationMs`.
+- `isAllowedChatId` — обычно `accessControl.isAllowedPeer`.
 
 ## createBot.ts
 

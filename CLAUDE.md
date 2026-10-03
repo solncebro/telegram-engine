@@ -21,7 +21,7 @@ yarn lint               # ESLint src/ test/
 
 `@solncebro/telegram-engine` — универсальная TypeScript-библиотека для Telegram ботов на базе Telegraf v4.16.3. Извлечена из `kliner-autotrade-funding` — все модули domain-agnostic, потребитель определяет свои enum'ы, типы и обработчики через дженерики и фабрики.
 
-Единственная runtime-зависимость: `telegraf`. Нет привязки к логгеру, `process.env` или доменной логике.
+Runtime-зависимости: `telegraf` (боты) и `telegram` / gramjs (клиент пользовательского аккаунта, слой `userClient/`, с 0.6.0). Нет привязки к логгеру, `process.env` или доменной логике.
 
 ### Слои и поток данных
 
@@ -36,8 +36,9 @@ src/index.ts (barrel exports — единственная точка входа)
   ├─ input/    Управление вводом: состояние + валидация
   ├─ message/  Форматирование, разбиение, трекинг, удаление сообщений
   ├─ broadcast/ Рассылка всем пользователям, retry-логика
-  ├─ command/  Декларативная регистрация команд бота
-  └─ utils/    pause(), константы
+  ├─ command/  Декларативная регистрация команд бота, разбор аргументов
+  ├─ userClient/ Клиент пользовательского аккаунта (gramjs): поток, история, альбомы, приглашения, сторож
+  └─ utils/    pause(), describeError(), константы
 ```
 
 ### Ключевые архитектурные принципы
@@ -55,11 +56,12 @@ src/index.ts (barrel exports — единственная точка входа)
 
 | Файл | Содержание |
 |------|-----------|
-| [core-layer.md](.claude/rules/core-layer.md) | createBot, botRegistry, sender, accessControl — жизненный цикл ботов |
+| [core-layer.md](.claude/rules/core-layer.md) | createBot, botRegistry, sender, accessControl, accessGuard — жизненный цикл ботов |
 | [menu-layer.md](.claude/rules/menu-layer.md) | callbackEncoder, keyboardBuilder, navigationSchema, menuRouter, actionRouter |
-| [message-and-input.md](.claude/rules/message-and-input.md) | escapeMarkdownV2Text, escapeMarkdownV2WithFormatting, formatClickableText, markdownV2Builder, splitMessage, messageTracker, deleteMessageList, inputStateManager, inputValidator |
-| [broadcast-and-command.md](.claude/rules/broadcast-and-command.md) | broadcaster, reporter, commandRegistrar |
+| [message-and-input.md](.claude/rules/message-and-input.md) | escapeMarkdownV2Text, escapeMarkdownV2WithFormatting, formatClickableText, markdownV2Builder, splitMessage, messageTracker, deleteMessageList, inputStateManager, inputValidator, numericSettingInput, itemListEditor |
+| [broadcast-and-command.md](.claude/rules/broadcast-and-command.md) | broadcaster, reporter, commandRegistrar, parseYesNoArgument, buildCommandNameFromKey |
 | [types-and-dependencies.md](.claude/rules/types-and-dependencies.md) | Все типы, граф зависимостей между модулями |
+| [user-client.md](.claude/rules/user-client.md) | createUserClient (gramjs): модель сообщения, диспетчер, альбомы, история, приглашения, сторож соединения |
 | [testing-patterns.md](.claude/rules/testing-patterns.md) | Мокирование Telegraf, структура тестов, паттерны |
 
 ## Стиль кода

@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.6.0
+
+Telegram user-account client (gramjs) and bot helpers that every app used to copy.
+
+### Features
+
+**User client** (new layer `userClient/`, runtime dependency `telegram` ^2.26.22)
+- **`createUserClient(args)`** — User-account client: `start` / `stop` / `isConnected` / `getSessionString` / `getMe` / `subscribe` / `iterateHistory` / `getLatestMessageId` / `downloadPhoto` / `checkInvite` / `joinByInvite` / `listJoinedChannels` / `getRawClient`. No `process.env`, no readline; logging through `onLog(level, message, data)`, the session string only through `onSessionChanged`.
+- **Lazy login** — Interactive login only when the session is not authorized AND `loginPrompt` was passed; otherwise a clear error. Readable errors for `API_ID_INVALID`, `API_HASH_INVALID`, `PHONE_NUMBER_INVALID`.
+- **`subscribe({ chatIdList?, onNewMessage?, onEditedMessage?, onDeletedMessage? })`** — Chat allow-list (marked `-100<id>` or bare channel id), per-handler error isolation, new/edited/deleted events. Live albums are buffered by `groupedId` (`albumWaitMs`, default 1500 ms) and delivered as one message. Telegram delete events are not guaranteed.
+- **`iterateHistory({ chatId, afterMessageId?, startFromDateUnix?, maxMessageCount? })`** — Ascending history with FloodWait-aware retry and album assembly; `afterMessageId` fills the gap after downtime.
+- **`getLatestMessageId(chatId)`** — Newest message id of a chat (null when empty) without reading history, with FloodWait-aware retry; the starting point for a consumer that listens live only.
+- **`checkInvite(hash)`** — `member` (chat id + title) / `notMember` (title, participants count, request needed) / `invalid`; never joins. **`joinByInvite(hash)`** joins only on explicit call.
+- **`listJoinedChannels()`** — Channels and supergroups the account is already in (`chatId` marked `-100<id>`, `title`, `isBroadcast`), with FloodWait-aware retry; also fills the dialog cache. The way to find a private channel joined through a paid bot or a one-time link that left no reusable invite. `mapJoinedChannelList` is exported on its own.
+- **Connection watchdog** — Periodic `updates.GetState` probe (default every 60 s, 15 s timeout); on failure reconnects and emits `onConnectionLost` / `onConnectionRestored`. Timers are unref'd and stopped on `stop()`.
+- **`TelegramUserMessage`** — One normalized model: `chatId`, `messageId`, `messageIdList`, `senderId`, `date` / `editDate` (ms), `text`, `replyToMessageId`, `groupedId`, `partList`, `photoCount`, `raw`.
+- Building blocks exported on their own: `normalizeTelegramUserMessage`, `extractMessageReplyInfo`, `iterateAssembledPostList`, `createLiveAlbumAssembler`, `extractRequiredWaitSeconds`, `runTelegramRequestWithRetry`, `iterateTelegramMessagePageList`, `createConnectionWatchdog`, `mapJoinedChannelList`, `toBareChannelId`, `toMarkedChannelChatId`, `isSameChannelChatId`.
+
+**Menu**
+- **`createMenuReplacer` — `replaceMenu({ replyMarkup })`** also takes the markup of a keyboard from the keyboard builder (`buildRows(...).reply_markup`), not only raw buttons: an app that builds its screens with `createKeyboardBuilder` hands them to the replacer as they are.
+
+**Core**
+- **`createAccessGuard`** — One gate for every update kind (`guard(ctx, run)` wrapper and `middleware`): strangers get silence, a stranger's button press is answered silently, each unknown chat is logged once, handler errors are logged instead of thrown.
+- **`createAccessControl` — `shouldAllowAllWhenEmpty`** — Controls whether an empty allow-list lets everyone in (default `true`, the previous behaviour).
+
+**Input**
+- **`createNumericSettingInput`** — Generic "edit numeric setting" flow on top of `createInputStateManager`: prompt text, validation (positive, zero-allowed keys, whole numbers, min/max), `saveValue`, `onSaved`. Also `validateNumericSettingValue`, `buildNumericSettingPromptText`.
+- **`createNumericSettingInput` — `textSet`, `isCommaDecimalAccepted`** — Optional `textSet` (`Partial<NumericSettingTextSet>`, merged over `DEFAULT_NUMERIC_SETTING_TEXT_SET`) replaces the prompt and every error text (including the "Send the number again." tail) for apps that talk a different language. `validateNumericSettingValue` and `buildNumericSettingPromptText` take the text set as an optional last argument (default: the English texts, unchanged). `isCommaDecimalAccepted` (default `false`) reads "0,1" as `0.1` — people type the decimal comma; existing bots keep rejecting it unless they opt in.
+- **`createItemListEditor`** — Generic per-item list editor: list screen with a delete button per item and an add button, add prompt, input parsing, callback data parsing. Also `parseListItemInput`.
+
+**Command**
+- **`parseYesNoArgument`** — `yes`/`true` → `true`, `no`/`false` → `false`, anything else → `null`.
+- **`buildCommandNameFromKey`** — `baseVolume` → `base_volume` (same behaviour as trade-engine `getCommandFromKey`).
+
+**Types**
+- **`log.types.ts`** — `LeveledLogLevel`, `LeveledLogFunction`.
+- **`userClient.types.ts`** — `TelegramUserMessage`, `TelegramUserDeletedMessage`, `SubscribeUserUpdatesArgs`, `CreateUserClientArgs`, `UserClient`, invite results, `ConnectionWatchdog`, `LiveAlbumAssembler` and related types.
+- `CreateAccessGuardArgs`, `AccessGuard`; numeric input and list editor types in `input.types.ts`.
+
+### Improvements
+
+- **Docs** — README sections for every new API, new `.claude/rules/user-client.md`, rule index updated; `exports.test.ts` covers the new public API.
+
+---
+
 ## 0.5.0
 
 Column layout for inline keyboards.

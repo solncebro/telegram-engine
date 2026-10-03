@@ -2,6 +2,7 @@ import type { Context, Telegram } from "telegraf";
 
 import type { MessageTracker } from "./message.types";
 import type { RawInlineKeyboardMarkup } from "./keyboard.types";
+import type { InlineKeyboard } from "./menu.types";
 
 interface MenuSurface {
   telegram: Telegram;
@@ -24,7 +25,8 @@ type ReplaceMenuArgs =
   | {
       shouldCloseOnly?: false;
       text: string;
-      replyMarkup?: RawInlineKeyboardMarkup;
+      /** Raw buttons, or the markup of a keyboard from the keyboard builder (`buildRows(...).reply_markup`). */
+      replyMarkup?: RawInlineKeyboardMarkup | InlineKeyboard["reply_markup"];
       extra?: Record<string, unknown>;
       isPlainText?: boolean;
       chartFileIdList?: string[];

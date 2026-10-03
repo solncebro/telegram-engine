@@ -115,3 +115,8 @@ if (!accessControl.isAllowedPeer(chatId)) return
   handler: (context: Context) => Promise<void>, // бизнес-логика
 }
 ```
+
+### commandArgument.ts — Разбор аргументов команд (0.6.0)
+
+- `parseYesNoArgument(value)` → `true` для `yes`/`true`, `false` для `no`/`false` (регистр и пробелы не важны), иначе `null`. Из trade-engine `telegramCommandHandler.ts` parseBooleanArgument (там разбирался второй токен текста команды; здесь — уже выделенный аргумент).
+- `buildCommandNameFromKey(key)` — `baseVolume` → `base_volume`; поведение один в один с trade-engine `getCommandFromKey` (`telegramCommand.utils.ts`).

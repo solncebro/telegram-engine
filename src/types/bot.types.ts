@@ -1,6 +1,7 @@
-import { Telegraf } from "telegraf";
+import type { Context, MiddlewareFn, Telegraf } from "telegraf";
 
 import type { RawInlineKeyboardMarkup } from "./keyboard.types";
+import type { LeveledLogFunction } from "./log.types";
 
 interface CreateBotArgs {
   botToken: string;
@@ -17,12 +18,26 @@ interface BotInstance {
 
 interface CreateAccessControlArgs {
   allowedPeerList: string[];
+  shouldAllowAllWhenEmpty?: boolean;
 }
 
 interface AccessControl {
   isAllowedPeer: (peer: string) => boolean;
   addPeer: (peer: string) => void;
   removePeer: (peer: string) => void;
+}
+
+interface CreateAccessGuardArgs {
+  isAllowedChatId: (chatId: string) => boolean;
+  onLog?: LeveledLogFunction;
+  shouldLogHandledUpdates?: boolean;
+}
+
+interface AccessGuard {
+  guard: (ctx: Context, run: () => Promise<void>) => void;
+  middleware: MiddlewareFn<Context>;
+  isAllowedContext: (ctx: Context) => boolean;
+  getForeignChatIdList: () => string[];
 }
 
 type LogFunction = (message: string, data?: Record<string, unknown>) => void;
@@ -87,6 +102,8 @@ export type {
   BotInstance,
   CreateAccessControlArgs,
   AccessControl,
+  CreateAccessGuardArgs,
+  AccessGuard,
   LogFunction,
   CreateSenderArgs,
   SendMessageArgs,
