@@ -34,6 +34,18 @@ describe("escapeMarkdownV2Text", () => {
   });
 });
 
+// Review 04.11.2026: a backslash in the text was left as it was, and the character after it read as
+// already escaped — `a\_b` became an unclosed italic and Telegram refused the whole message.
+describe("escaping the backslash", () => {
+  it("escapes the backslash first, so the character after it is escaped on its own", () => {
+    expect(escapeMarkdownV2Text("a\\_b")).toBe("a\\\\\\_b");
+  });
+
+  it("escapes a backslash in plain text around formatting markers", () => {
+    expect(escapeMarkdownV2WithFormatting("a\\_b *bold*")).toBe("a\\\\\\_b *bold*");
+  });
+});
+
 describe("formatClickableText", () => {
   it("should wrap text in backticks", () => {
     expect(formatClickableText("BTCUSDT")).toBe("`BTCUSDT`");

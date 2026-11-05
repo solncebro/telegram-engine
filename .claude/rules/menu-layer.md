@@ -142,6 +142,8 @@ createMenuReplacer({ resolveSurface, onLog? }) → MenuReplacer
 - `replaceMenu(ctx, args)` — заменить экран или закрыть (`shouldCloseOnly`). Удаляет tracked + callback message, отправляет новое.
 - Безвредные ошибки edit/delete игнорируются через `isBenignTelegramEditError`.
 
+`runExclusive(ctx, operation)` — очередь шагов одного чата (по паре «учёт сообщений + чат»): шаги выполняются по одному, в порядке постановки. Шаг, длящийся дольше 60 секунд (`QUEUE_STEP_TIMEOUT_MS`), не держит очередь: следующий шаг начинается, медленный продолжается сам, в журнал пишется предупреждение. Вызов `runExclusive` того же чата изнутри уже идущего шага этого чата выполняется сразу (`AsyncLocalStorage`), а не ждёт сам себя; вызов для другого чата встаёт в очередь того чата. Проверка `isCurrent` при создании обработчика и `isCurrent` отдельного `replaceMenu` отбрасывают устаревший показ до запросов.
+
 ## loadingController.ts — Индикатор загрузки
 
 ```

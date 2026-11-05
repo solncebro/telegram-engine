@@ -37,6 +37,7 @@ describe("exports", () => {
     "logFailedTelegramAlert",
     "applyIncomingMessageCleanup",
     "createMessageTracker",
+    "createChatMessageObserver",
     "deleteMessageListById",
     "isBenignTelegramEditError",
     "editMessageWithFallback",

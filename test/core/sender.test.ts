@@ -197,3 +197,91 @@ describe("createSender", () => {
     await expect(sender.deleteMessage("123", 42)).resolves.toBeUndefined();
   });
 });
+
+// Review 04.11.2026: one refused or lost request cost the whole message — Telegram's "retry after" and
+// a dropped connection are both worth a few more tries.
+describe("createSender retries", () => {
+  const tooManyRequests = (retryAfterSeconds: number): Error =>
+    Object.assign(new Error(`429: Too Many Requests: retry after ${retryAfterSeconds}`), {
+      code: 429,
+      response: { ok: false, error_code: 429, description: "Too Many Requests", parameters: { retry_after: retryAfterSeconds } },
+    });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("waits the retry_after Telegram names, at least a second, and tries up to three more times", async () => {
+    const telegram = createMockTelegram();
+    telegram.sendMessage
+      .mockRejectedValueOnce(tooManyRequests(5))
+      .mockRejectedValueOnce(tooManyRequests(0))
+      .mockResolvedValueOnce({ message_id: 7 });
+    const sender = createSender({ getBot: () => createMockBot(telegram) });
+
+    const sending = sender.sendMessage({ message: "hello", peer: "123", returnMessageId: true });
+
+    await jest.advanceTimersByTimeAsync(4999);
+    expect(telegram.sendMessage).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(telegram.sendMessage).toHaveBeenCalledTimes(2);
+    await jest.advanceTimersByTimeAsync(999);
+    expect(telegram.sendMessage).toHaveBeenCalledTimes(2);
+    await jest.advanceTimersByTimeAsync(1);
+
+    await expect(sending).resolves.toBe(7);
+    expect(telegram.sendMessage).toHaveBeenCalledTimes(3);
+  });
+
+  it("gives up after three retries of a 429", async () => {
+    const telegram = createMockTelegram();
+    telegram.sendMessage.mockRejectedValue(tooManyRequests(1));
+    const sender = createSender({ getBot: () => createMockBot(telegram) });
+
+    const sending = sender.sendMessage({ message: "hello", peer: "123" });
+    const outcome = expect(sending).rejects.toThrow("429");
+
+    await jest.advanceTimersByTimeAsync(10_000);
+    await outcome;
+    expect(telegram.sendMessage).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([
+    Object.assign(new Error("request to api.telegram.org failed, reason: connect ETIMEDOUT"), { code: "ETIMEDOUT" }),
+    Object.assign(new Error("socket hang up"), { code: "ECONNRESET" }),
+    new TypeError("fetch failed"),
+  ])("retries a network failure twice, after 1 and 3 seconds: %s", async (networkError) => {
+    const telegram = createMockTelegram();
+    telegram.sendMessage.mockRejectedValue(networkError);
+    const sender = createSender({ getBot: () => createMockBot(telegram) });
+
+    const sending = sender.sendMessage({ message: "hello", peer: "123" });
+    const outcome = expect(sending).rejects.toBe(networkError);
+
+    await jest.advanceTimersByTimeAsync(999);
+    expect(telegram.sendMessage).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(telegram.sendMessage).toHaveBeenCalledTimes(2);
+    await jest.advanceTimersByTimeAsync(2999);
+    expect(telegram.sendMessage).toHaveBeenCalledTimes(2);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(telegram.sendMessage).toHaveBeenCalledTimes(3);
+    await jest.advanceTimersByTimeAsync(10_000);
+
+    await outcome;
+    expect(telegram.sendMessage).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not retry any other refusal", async () => {
+    const telegram = createMockTelegram();
+    telegram.sendMessage.mockRejectedValue(Object.assign(new Error("400: Bad Request: can't parse entities"), { code: 400 }));
+    const sender = createSender({ getBot: () => createMockBot(telegram) });
+
+    await expect(sender.sendMessage({ message: "hello", peer: "123" })).rejects.toThrow("can't parse entities");
+    expect(telegram.sendMessage).toHaveBeenCalledTimes(1);
+  });
+});

@@ -232,3 +232,104 @@ describe("createMenuReplacer.sendMenuResult", () => {
     expect(result).toBe(999);
   });
 });
+
+describe("createMenuReplacer.replaceMenu staleness", () => {
+  it("discards a stale result before making any request", async () => {
+    const { surface, telegram } = createMockSurface([20]);
+    const replacer = createMenuReplacer({ resolveSurface: () => surface, isCurrent: () => false });
+    const { ctx, reply } = createMockCtx(99);
+
+    expect(await replacer.replaceMenu(ctx, { text: "old" })).toBeNull();
+    expect(await replacer.replaceMenu(ctx, { shouldCloseOnly: true })).toBeNull();
+    expect(reply).not.toHaveBeenCalled();
+    expect(telegram.deleteMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe("createMenuReplacer.runExclusive", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("runs the steps of one chat one after another, in order", async () => {
+    const { surface } = createMockSurface([]);
+    const replacer = createMenuReplacer({ resolveSurface: () => surface });
+    const { ctx } = createMockCtx();
+    const eventList: string[] = [];
+    let releaseFirst: () => void = () => undefined;
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+
+    const first = replacer.runExclusive(ctx, async () => { eventList.push("first:start"); await firstGate; eventList.push("first:end"); return 1; });
+    const second = replacer.runExclusive(ctx, async () => { eventList.push("second"); return 2; });
+    await Promise.resolve();
+    releaseFirst();
+
+    expect(await Promise.all([first, second])).toEqual([1, 2]);
+    expect(eventList).toEqual(["first:start", "first:end", "second"]);
+  });
+
+  it("moves the queue on after 60 seconds while the slow step keeps running, with a warning", async () => {
+    jest.useFakeTimers();
+    const { surface } = createMockSurface([]);
+    const onLog = jest.fn();
+    const replacer = createMenuReplacer({ resolveSurface: () => surface, onLog });
+    const { ctx } = createMockCtx();
+    let releaseSlow: () => void = () => undefined;
+    const slowGate = new Promise<void>((resolve) => { releaseSlow = resolve; });
+    const next = jest.fn(async () => "next");
+
+    const slow = replacer.runExclusive(ctx, async () => { await slowGate; return "slow"; });
+    const queued = replacer.runExclusive(ctx, next);
+
+    await jest.advanceTimersByTimeAsync(59_999);
+    expect(next).not.toHaveBeenCalled();
+    expect(onLog).not.toHaveBeenCalled();
+
+    await jest.advanceTimersByTimeAsync(1);
+    expect(await queued).toBe("next");
+    expect(onLog).toHaveBeenCalledWith("warn", expect.stringContaining("60000 ms"), expect.objectContaining({ chatId: "123" }));
+
+    releaseSlow();
+    expect(await slow).toBe("slow");
+  });
+
+  it("runs a nested call of the same chat at once instead of waiting for itself", async () => {
+    const { surface } = createMockSurface([]);
+    const replacer = createMenuReplacer({ resolveSurface: () => surface });
+    const { ctx } = createMockCtx();
+    const eventList: string[] = [];
+
+    const outer = replacer.runExclusive(ctx, async () => {
+      eventList.push("outer:start");
+      const inner = await replacer.runExclusive(ctx, async () => { eventList.push("inner"); return "inner"; });
+      eventList.push("outer:end");
+
+      return inner;
+    });
+    const later = replacer.runExclusive(ctx, async () => { eventList.push("later"); return "later"; });
+
+    expect(await outer).toBe("inner");
+    expect(await later).toBe("later");
+    expect(eventList).toEqual(["outer:start", "inner", "outer:end", "later"]);
+  });
+
+  it("keeps another chat's call inside a step on that chat's own queue", async () => {
+    const { surface: firstSurface } = createMockSurface([]);
+    const secondSurface = { ...firstSurface, chatId: "456" } as MenuSurface;
+    const replacer = createMenuReplacer({ resolveSurface: (ctx) => (ctx === null ? secondSurface : firstSurface) });
+    const { ctx } = createMockCtx();
+    const eventList: string[] = [];
+    let releaseOther: () => void = () => undefined;
+    const otherGate = new Promise<void>((resolve) => { releaseOther = resolve; });
+
+    const otherChatStep = replacer.runExclusive(null, async () => { eventList.push("other:start"); await otherGate; eventList.push("other:end"); });
+    const step = replacer.runExclusive(ctx, async () => {
+      const nested = replacer.runExclusive(null, async () => { eventList.push("other:nested"); });
+      releaseOther();
+      await nested;
+    });
+
+    await Promise.all([otherChatStep, step]);
+    expect(eventList).toEqual(["other:start", "other:end", "other:nested"]);
+  });
+});

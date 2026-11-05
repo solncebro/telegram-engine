@@ -21,9 +21,10 @@ type MenuLogFunction = (
 type ResolveSurface = (ctx: Context | null) => MenuSurface | null;
 
 type ReplaceMenuArgs =
-  | { shouldCloseOnly: true }
+  | { shouldCloseOnly: true; isCurrent?: () => boolean }
   | {
       shouldCloseOnly?: false;
+      isCurrent?: () => boolean;
       text: string;
       /** Raw buttons, or the markup of a keyboard from the keyboard builder (`buildRows(...).reply_markup`). */
       replyMarkup?: RawInlineKeyboardMarkup | InlineKeyboard["reply_markup"];
@@ -35,10 +36,21 @@ type ReplaceMenuArgs =
 
 interface CreateMenuReplacerArgs {
   resolveSurface: ResolveSurface;
+  isCurrent?: (ctx: Context | null) => boolean;
   onLog?: MenuLogFunction;
 }
 
+/** A chat step the current async flow is running inside (the menu queue's re-entry check). */
+interface ActiveMenuStep {
+  tracker: MessageTracker;
+  chatId: string;
+}
+
 interface MenuReplacer {
+  runExclusive: <TResult>(
+    ctx: Context | null,
+    operation: () => Promise<TResult>,
+  ) => Promise<TResult | null>;
   replaceMenu: (
     ctx: Context | null,
     args: ReplaceMenuArgs,
@@ -94,6 +106,7 @@ export type {
   ReplaceMenuArgs,
   CreateMenuReplacerArgs,
   MenuReplacer,
+  ActiveMenuStep,
   LoadingMode,
   LoadingHandle,
   CreateLoadingControllerArgs,

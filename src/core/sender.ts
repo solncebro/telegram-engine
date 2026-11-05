@@ -6,6 +6,7 @@ import type {
   TelegramSender,
 } from "../types/bot.types";
 import type { RawInlineKeyboardMarkup } from "../types/keyboard.types";
+import { runWithSendRetry } from "./sendRetry";
 
 const createSender = ({
   getBot,
@@ -40,11 +41,15 @@ const createSender = ({
       return;
     }
 
-    const sentMessage = await telegram.sendMessage(peer, message, {
-      disable_notification: isSilentMessage,
-      ...(useMarkdownV2 && { parse_mode: "MarkdownV2" }),
-      ...(replyMarkup && { reply_markup: replyMarkup }),
-    });
+    const sentMessage = await runWithSendRetry(
+      () =>
+        telegram.sendMessage(peer, message, {
+          disable_notification: isSilentMessage,
+          ...(useMarkdownV2 && { parse_mode: "MarkdownV2" }),
+          ...(replyMarkup && { reply_markup: replyMarkup }),
+        }),
+      onLog,
+    );
 
     if (returnMessageId) {
       return sentMessage.message_id;

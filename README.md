@@ -1491,6 +1491,7 @@ bot.bot.action("order_cancel", async (ctx) => {
 | `splitMessageByBoundary` | message | Разбиение по абзацам, затем по строкам |
 | `sendSplitMessage` | message | Разбить и отправить по частям (sender получает часть + индекс) |
 | `createMessageTracker` | message | Трекинг message ID по чатам |
+| `createChatMessageObserver` | message | Номер последнего исходящего сообщения чата |
 | `deleteMessageListById` | message | Пакетное удаление |
 | `broadcastToRecipients` | broadcast | Универсальный примитив per-recipient fan-out |
 | `createBroadcaster` | broadcast | Рассылка всем получателям |

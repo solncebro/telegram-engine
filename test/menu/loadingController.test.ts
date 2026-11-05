@@ -8,6 +8,7 @@ import type {
 
 function createMockMenuReplacer(): MenuReplacer {
   return {
+    runExclusive: async (_ctx, operation) => operation(),
     replaceMenu: jest.fn(async () => null),
     sendMenuResult: jest.fn(async () => 777),
     deleteTrackedMessages: jest.fn(async () => undefined),

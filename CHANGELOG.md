@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.0
+
+Last-sent-message observer, send retry, a per-chat menu queue and a MarkdownV2 backslash fix.
+
+### Features
+
+**Message**
+- **`createChatMessageObserver({ bot, chatIdList })`** — Tracks the id of the last outgoing message per listed chat: `getLastMessageId(chatId)` (number or `null`) and `stop()`. Counts successful sends, copies and forwards (albums included) into the listed chats only; incoming messages, edits and reads are not counted. Deleting the last counted message through the same client resets the chat's id; `stop()` restores the bot client's original method. Types `ChatMessageObserver`, `CreateChatMessageObserverArgs`.
+
+**Menu**
+- **`createMenuReplacer` — `runExclusive(ctx, operation)`** — Runs the steps of one chat one at a time, in the order they were queued (a chat is the pair of message tracker and chat id). A step longer than 60 s no longer holds the queue (a warning is logged, the next step starts). A call from inside a running step of the same chat runs at once instead of waiting for itself. Returns `null` when the surface cannot be resolved or the step is outdated.
+- **`isCurrent`** — Optional check in `createMenuReplacer({ isCurrent(ctx) })` and in `ReplaceMenuArgs` (`isCurrent()`): when it returns `false`, `replaceMenu` and queued steps do nothing and return `null`. New type `ActiveMenuStep`.
+
+**Core**
+- **`createSender` — send retry** — `sendMessage` now goes through `runWithSendRetry`: on a 429 answer it retries up to 3 times after the pause Telegram asked for (at least 1 s); on a network failure (`ETIMEDOUT`, `ECONNRESET`, `fetch failed`) it retries up to 2 times after 1 s and 3 s. Other errors are thrown as before.
+
+### Fixes
+
+- **`escapeMarkdownV2Text` / `escapeMarkdownV2WithFormatting`** — The backslash is now escaped (first in the special character list). Before, `a\_b` left the backslash as it was, the next character read as already escaped, and Telegram refused the whole message.
+
+### Changed
+
+- **`CLAUDE.md`** — Rule for crypto apps: every instrument name in message texts and photo captions goes through `formatClickableText` with MarkdownV2 enabled.
+
 ## 0.6.0
 
 Telegram user-account client (gramjs) and bot helpers that every app used to copy.

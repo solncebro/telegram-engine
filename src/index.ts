@@ -51,6 +51,8 @@ export { splitMessageToChunkList, splitMessageByBoundary, sendSplitMessage, TELE
 export type { SendSplitMessageArgs } from "./message/splitMessage";
 export { logFailedTelegramAlert } from "./message/telegramAlert";
 export { createMessageTracker } from "./message/messageTracker";
+export { createChatMessageObserver } from "./message/chatMessageObserver";
+export type { ChatMessageObserver, CreateChatMessageObserverArgs } from "./types/chatMessageObserver.types";
 export { deleteMessageListById } from "./message/deleteMessageList";
 export { isBenignTelegramEditError } from "./message/telegramEditError";
 export { editMessageWithFallback } from "./message/editMessageWithFallback";

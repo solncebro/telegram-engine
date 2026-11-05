@@ -1,6 +1,8 @@
 import type { FormattingMarkerItem } from "../types/message.types";
 
+// The backslash leads: left as it is, it would turn the next character into an escape of its own.
 const MARKDOWN_V2_SPECIAL_CHAR_LIST = [
+  "\\",
   "_",
   "*",
   "[",

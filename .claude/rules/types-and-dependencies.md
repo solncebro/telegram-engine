@@ -11,10 +11,11 @@
 | `userClient.types.ts` | TelegramUserMessage, TelegramUserDeletedMessage, SubscribeUserUpdatesArgs, CreateUserClientArgs, UserClient, результаты приглашений, ConnectionWatchdog, LiveAlbumAssembler и внутренние аргументы слоя userClient |
 | `menu.types.ts` | FieldConfig, CallbackEncoder, ButtonConfig, KeyboardBuilder, NavigationStepSchema, NavigationSchema, MenuStepResult, MenuRouter, ActionRouter, StepHandlerMap, ActionHandlerMap, CreateMenuTreeArgs, MenuTree, BuildPresetKeyboardArgs |
 | `keyboard.types.ts` | RawInlineButton, RawInlineKeyboardMarkup |
-| `lifecycle.types.ts` | MenuSurface, MenuReplacer, LoadingController, LoadingHandle, BuildDismissReplyMarkupArgs, ReplaceMenuArgs |
+| `lifecycle.types.ts` | MenuSurface, MenuReplacer, LoadingController, LoadingHandle, BuildDismissReplyMarkupArgs, ReplaceMenuArgs, ActiveMenuStep |
 | `wizard.types.ts` | Wizard |
 | `input.types.ts` | InputState, InputStateManager, ValidateIntegerAndPositiveResult, ParseCommaSeparatedRangeResult, NumericSettingConfig, NumericSettingTextSet, NumericSettingInput и результаты, CreateItemListEditorArgs, ItemListEditor, ItemListScreen, ItemListCallbackAction |
 | `message.types.ts` | MessageTracker, DeleteMessageListByIdArgs, FormattingMarkerItem |
+| `chatMessageObserver.types.ts` | CreateChatMessageObserverArgs, ChatMessageObserver |
 | `broadcast.types.ts` | BroadcastToRecipientsArgs, CreateBroadcasterArgs, SendAndPinArgs, Broadcaster, Reporter |
 | `command.types.ts` | CommandConfig, RegisterBotCommandsArgs |
 
@@ -83,9 +84,9 @@ Alias для `ReturnType<typeof Markup.inlineKeyboard>` из Telegraf.
 | `core/botRegistry` | `core/createBot`, `core/sender`, `core/accessControl` |
 | `core/createBot` | `core/botCrashGuard`, Telegraf, `types/bot.types` |
 | `core/botCrashGuard` | Telegraf |
-| `core/sender` | `types/bot.types` |
+| `core/sender` | `core/sendRetry`, `types/bot.types` |
 | `menu/menuTree` | `menu/navigationSchema`, `types/menu.types`, `types/keyboard.types` |
-| `menu/menuReplacer` | `menu/menuMessageList`, `message/telegramEditError`, `types/lifecycle.types` |
+| `menu/menuReplacer` | `menu/menuMessageList`, `message/telegramEditError`, `types/lifecycle.types`, `types/message.types` |
 | `menu/loadingController` | `types/lifecycle.types` |
 | `menu/dismissKeyboard` | `types/lifecycle.types` |
 | `menu/wizard` | `types/wizard.types` |
@@ -119,6 +120,8 @@ Alias для `ReturnType<typeof Markup.inlineKeyboard>` из Telegraf.
 - `message/markdownV2` — полностью автономен
 - `message/telegramAlert` — полностью автономен (только `console.error`)
 - `message/messageTracker` — только типы
+- `message/chatMessageObserver` — только Telegraf и типы
+- `core/sendRetry` — только `utils/pause`, `utils/errorDescription` и типы
 - `input/inputValidator` — только типы
 - `input/inputStateManager` — только типы
 - `utils/pause` — полностью автономен

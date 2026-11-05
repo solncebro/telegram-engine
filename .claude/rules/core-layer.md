@@ -80,7 +80,14 @@ createSender({ getBot, accessControl?, onLog? }) → TelegramSender
 Порядок проверок в `sendMessage`:
 1. `accessControl.isAllowedPeer(peer)` — если не прошёл, логирует и return.
 2. `getBot()` — если бот недоступен, логирует и return.
-3. `telegram.sendMessage()` с опциями.
+3. `telegram.sendMessage()` с опциями — через `runWithSendRetry` (`src/core/sendRetry.ts`).
+
+### Повтор отправки (`sendRetry.ts`)
+
+`runWithSendRetry(operation, onLog?)` оборачивает только вызов `telegram.sendMessage` внутри `sendMessage` (остальные методы sender без повтора):
+- Ответ 429 (`response.error_code` или `code`): до 3 повторов, пауза `retry_after` секунд, не меньше 1000 мс; если `retry_after` нет — 1000 мс. В журнал пишется `"Telegram asked to slow down, the send is retried"`.
+- Сетевой сбой (`ETIMEDOUT`, `ECONNRESET`, `fetch failed` в коде, причине или тексте ошибки): до 2 повторов с паузами 1000 и 3000 мс (`"The send was lost on the network, retrying"`).
+- Остальные ошибки и исчерпание повторов — исключение пробрасывается.
 
 ## botRegistry.ts
 

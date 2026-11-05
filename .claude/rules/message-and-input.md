@@ -6,7 +6,7 @@
 
 **`escapeMarkdownV2Text(text: string | number): string`**
 
-Экранирует 18 спецсимволов Telegram MarkdownV2: `_ * [ ] ( ) ~ ` > # + - = | { } . !`
+Экранирует 19 спецсимволов Telegram MarkdownV2 (обратная косая черта идёт первой: иначе следующий за ней символ читался бы как уже экранированный): `\ _ * [ ] ( ) ~ ` > # + - = | { } . !`
 
 Посимвольная обработка: каждый спецсимвол оборачивается в `\`. Принимает и числа (приводит к строке).
 
@@ -57,7 +57,7 @@ escapeMarkdownV2WithFormatting(report);
 
 **`formatClickableText(text: string | number): string`**
 
-Оборачивает текст в обратные кавычки для inline code: `` `BTCUSDT` ``. Используется для кликабельного текста в Telegram (пользователь может нажать и скопировать).
+Оборачивает текст в обратные кавычки для inline code: `` `BTCUSDT` ``. В криптовалютных приложениях обязательно применять ко всем названиям инструментов в текстах и подписях: сигналы, карточки, списки, позиции, история, результаты действий и фоновые извещения. Вместе с оформлением включать MarkdownV2, остальные части текста экранировать средствами библиотеки. Простые тексты с инструментами, собственный форматтер и кавычки вручную запрещены. Пользователь должен иметь возможность нажать на название и скопировать его. Нативные кнопки разметку не поддерживают; копируемое имя должно находиться в сопровождающем тексте карточки.
 
 ```typescript
 formatClickableText("BTCUSDT");  // → "`BTCUSDT`"
@@ -233,10 +233,17 @@ createNumericSettingInput<TKey>({ settingConfigByKey, saveValue, onSaved? }) →
 createItemListEditor({ readItemList, writeItemList, getListTitle, normalizeItem?, addButtonText?, addCallbackPrefix?, deleteCallbackPrefix? }) → ItemListEditor
 ```
 
-Экран списка «элемент — кнопка удаления, внизу ➕» (из coin-listing `telegramMenuController.ts:612-804`, `settingsScreens.ts:275`).
+Экран списка «элемент — кнопка удаления, внизу ➕» (из coin-listing `telegramMenuController.ts`, `settingsScreens.ts`).
 
 - `renderList(listKey)` → `{ text, inlineKeyboard, itemList }`; кнопки: `❌ <item>` c `ld:<listKey>:<item>`, `➕ Add` c `la:<listKey>` (префиксы настраиваются; помнить о пределе 64 байта у callback_data). Ряд Назад/Закрыть добавляет потребитель.
 - `beginAdd(chatId, listKey)` → текст подсказки; `handleText` → `notPending` или `added` (`addedItemList` — только новых, запись только если есть новые).
 - `deleteItem(listKey, item)` → новый список (запись только если элемент был).
 - `parseCallbackData(data)` → `{ kind: "add", listKey }` / `{ kind: "delete", listKey, item }` / `null`.
 - `parseListItemInput(text, normalizeItem?)` — разбиение по пробелам и запятым, без пустых и повторов.
+
+
+### chatMessageObserver.ts — Последнее исходящее сообщение чата
+
+`createChatMessageObserver({ bot, chatIdList })` возвращает `getLastMessageId(chatId)` и `stop()`. Подключается до обработчиков бота. Учитывает успешные отправки, копирование и пересылку сообщений, включая альбомы, только в перечисленные чаты; входящие сообщения, редактирование и чтение не учитывает. Номер берётся из ответа сервера; для копирования без данных чата используется получатель запроса. При обратном порядке ответов сохраняет больший номер. Доказательство: `src/message/chatMessageObserver.ts`.
+
+Наблюдатель оборачивает основной клиент бота и отдельный клиент каждого контекста. Ссылки на контексты не накапливает. Успешное удаление через этот же клиент (`deleteMessage`, `deleteMessages`) именно последнего учтённого сообщения сбрасывает номер чата. `stop()` выключает наблюдение, очищает номера и восстанавливает исходный метод основного клиента, если после подключения его не заменили другой обёрткой; промежуточный обработчик после этого только передаёт обновление дальше. Доказательство: `src/message/chatMessageObserver.ts` (функции `createChatMessageObserver` и `stop`).

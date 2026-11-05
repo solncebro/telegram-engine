@@ -1,13 +1,27 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import type { Context } from "telegraf";
+
+import type { MessageTracker } from "../types/message.types";
 
 import type {
   CreateMenuReplacerArgs,
   MenuReplacer,
   MenuSurface,
   ReplaceMenuArgs,
+  ActiveMenuStep,
 } from "../types/lifecycle.types";
 import { buildMessageIdListToDelete } from "./menuMessageList";
 import { isBenignTelegramEditError } from "../message/telegramEditError";
+
+/** One stuck Telegram call must not freeze a chat's screens for good: past this the queue moves on
+ *  and the slow step finishes on its own. */
+const QUEUE_STEP_TIMEOUT_MS = 60_000;
+
+const queueTailByChatIdByTracker = new WeakMap<MessageTracker, Map<string, Promise<void>>>();
+/** The chat steps the current async flow runs inside: a step that calls the queue of its own chat
+ *  again would otherwise wait for itself. */
+const activeMenuStepStorage = new AsyncLocalStorage<readonly ActiveMenuStep[]>();
 
 function getCallbackMessageId(ctx: Context | null): number | undefined {
   const callbackMessage = ctx?.callbackQuery?.message;
@@ -84,6 +98,64 @@ function createMenuReplacer(args: CreateMenuReplacerArgs): MenuReplacer {
 
       return null;
     }
+  };
+
+  const runExclusive = <TResult>(
+    ctx: Context | null,
+    operation: () => Promise<TResult>,
+  ): Promise<TResult | null> => {
+    const surface = resolveSurface(ctx);
+
+    if (surface === null) {
+      return Promise.resolve(null);
+    }
+
+    const { tracker, chatId } = surface;
+    const activeStepList = activeMenuStepStorage.getStore() ?? [];
+
+    if (activeStepList.some((step) => step.tracker === tracker && step.chatId === chatId)) {
+      return (async () => (args.isCurrent?.(ctx) === false ? null : operation()))();
+    }
+
+    let queueTailByChatId = queueTailByChatIdByTracker.get(tracker);
+
+    if (queueTailByChatId === undefined) {
+      queueTailByChatId = new Map<string, Promise<void>>();
+      queueTailByChatIdByTracker.set(tracker, queueTailByChatId);
+    }
+
+    const previousTail = queueTailByChatId.get(chatId) ?? Promise.resolve();
+    let releaseTail: () => void = () => undefined;
+    const tail = new Promise<void>((resolve) => { releaseTail = resolve; });
+    const work = previousTail.then(async () => {
+      const timer = setTimeout(() => {
+        onLog?.("warn", `menu queue step exceeded ${QUEUE_STEP_TIMEOUT_MS} ms; the next step starts while this one keeps running`, { chatId });
+        releaseTail();
+      }, QUEUE_STEP_TIMEOUT_MS);
+
+      timer.unref?.();
+
+      try {
+        if (args.isCurrent?.(ctx) === false) {
+          return null;
+        }
+
+        return await activeMenuStepStorage.run([...activeStepList, { tracker, chatId }], operation);
+      } finally {
+        clearTimeout(timer);
+        releaseTail();
+      }
+    });
+    const ownTailByChatId = queueTailByChatId;
+
+    ownTailByChatId.set(chatId, tail);
+    tail.then(() => {
+      if (ownTailByChatId.get(chatId) === tail) {
+        ownTailByChatId.delete(chatId);
+      }
+    }).catch(() => undefined);
+
+    return work;
   };
 
   const deleteTrackedMessages = async (
@@ -168,6 +240,10 @@ function createMenuReplacer(args: CreateMenuReplacerArgs): MenuReplacer {
     const surface = resolveSurface(ctx);
 
     if (surface === null) {
+      return null;
+    }
+
+    if (args.isCurrent?.(ctx) === false || replaceArgs.isCurrent?.() === false) {
       return null;
     }
 
@@ -258,7 +334,7 @@ function createMenuReplacer(args: CreateMenuReplacerArgs): MenuReplacer {
     return sentMessageId;
   };
 
-  return { replaceMenu, sendMenuResult, deleteTrackedMessages };
+  return { replaceMenu, sendMenuResult, deleteTrackedMessages, runExclusive };
 }
 
 export { createMenuReplacer };
