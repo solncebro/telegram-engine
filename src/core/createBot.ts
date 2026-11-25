@@ -1,9 +1,13 @@
 import { Telegraf } from "telegraf";
 import type { CreateBotArgs, BotInstance } from "../types/bot.types";
 import { applyBotCrashGuard } from "./botCrashGuard";
+import { installMarkdownV2Guard } from "./markdownV2Guard";
 
 const createBot = ({ botToken, botName, onError }: CreateBotArgs): BotInstance => {
   const bot = new Telegraf(botToken);
+
+  // First, before any middleware: every reply of every handler then goes through the repair.
+  installMarkdownV2Guard(bot);
 
   // Keep one failing handler from aborting long polling for the whole bot (see botCrashGuard).
   applyBotCrashGuard(bot, {

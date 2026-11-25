@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0
+
+MarkdownV2 guard on every bot: one unescaped character no longer costs the whole message.
+
+### Features
+
+**Core**
+- **`installMarkdownV2Guard(bot)`** — Installed by `createBot` right after the Telegraf instance is created, before any middleware. Wraps `callApi` of the bot's own client and, through a first middleware, of the client telegraf creates for each update (`ctx.reply`, `ctx.editMessageText`, ...). Every call with `parse_mode: "MarkdownV2"` has its `text` and `caption` repaired; media items (`sendMediaGroup`, `editMessageMedia`) are repaired by their own `parse_mode`. The caller's payload is never mutated. When Telegram still answers 400 `can't parse entities`, the call is resent once as plain text (`parse_mode` removed, text stripped of markup); a failure of that resend is thrown. Other errors (429, network) are thrown untouched, so the send retry of `createSender` works as before. A client is never wrapped twice. Can be called on a raw Telegraf instance too.
+- **`configureMarkdownV2Guard(bot, { allowedMarkupList?, onRepair?, onParseFailure? })`** — Per-bot options, read at call time, so a bot created by another library can be configured after creation. Defaults: all markup kinds; `onRepair` → `console.warn`, `onParseFailure` → `console.error`, both with a `[telegram-engine]` prefix. A throwing callback does not stop the send. Types `MarkdownV2GuardOptions`, `MarkdownV2RepairEvent`, `MarkdownV2ParseFailureEvent`.
+
+**Message**
+- **`repairMarkdownV2(text, { allowedMarkupList? })`** — Escape-aware repair of hand-built MarkdownV2: text Telegram accepts comes back unchanged with an empty `repairList`; whatever Telegram would refuse (raw reserved characters, unpaired or misnested markers, a dangling backslash, markup kinds outside `allowedMarkupList`) is escaped, never deleted. Idempotent. Each repair reports its position in the input and a reason (`unescaped_reserved`, `unpaired_marker`, `misnested_marker`, `disallowed_markup`, `dangling_backslash`). Types `MarkdownV2MarkupKind`, `MarkdownV2RepairReason`, `MarkdownV2RepairItem`, `RepairMarkdownV2Options`, `RepairMarkdownV2Result`.
+- **`stripMarkdownV2(text, { allowedMarkupList? })`** — Plain reading by the same parser: markup removed, escapes resolved, a link reduced to its text.
+
 ## 0.7.0
 
 Last-sent-message observer, send retry, a per-chat menu queue and a MarkdownV2 backslash fix.

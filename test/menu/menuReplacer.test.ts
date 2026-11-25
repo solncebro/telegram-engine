@@ -144,6 +144,88 @@ describe("createMenuReplacer.replaceMenu", () => {
   });
 });
 
+describe("createMenuReplacer.replaceMenu shouldKeepPressedMessage", () => {
+  it("close-only with the flag deletes the tracked messages but not the pressed one", async () => {
+    const { surface, tracker, telegram } = createMockSurface([10, 20]);
+    const replacer = createMenuReplacer({ resolveSurface: () => surface });
+    const { ctx } = createMockCtx(99);
+
+    const result = await replacer.replaceMenu(ctx, {
+      shouldCloseOnly: true,
+      shouldKeepPressedMessage: true,
+    });
+
+    expect(result).toBeNull();
+    expect(tracker.cleanup).toHaveBeenCalledWith("123", 99);
+    expect(telegram.deleteMessage).toHaveBeenCalledTimes(2);
+    expect(telegram.deleteMessage).toHaveBeenCalledWith(123, 10);
+    expect(telegram.deleteMessage).toHaveBeenCalledWith(123, 20);
+    expect(telegram.deleteMessage).not.toHaveBeenCalledWith(123, 99);
+  });
+
+  it("replace without charts with the flag keeps the pressed message", async () => {
+    const { surface, tracker, telegram } = createMockSurface([10]);
+    const replacer = createMenuReplacer({ resolveSurface: () => surface });
+    const { ctx } = createMockCtx(99);
+
+    const result = await replacer.replaceMenu(ctx, {
+      text: "menu",
+      shouldKeepPressedMessage: true,
+    });
+
+    expect(tracker.cleanup).toHaveBeenCalledWith("123", 99);
+    expect(telegram.deleteMessage).toHaveBeenCalledTimes(1);
+    expect(telegram.deleteMessage).toHaveBeenCalledWith(123, 10);
+    expect(telegram.deleteMessage).not.toHaveBeenCalledWith(123, 99);
+    expect(tracker.set).toHaveBeenCalledWith("123", [999]);
+    expect(result).toBe(999);
+  });
+
+  it("replace with charts with the flag keeps the pressed message", async () => {
+    const { surface, tracker, telegram } = createMockSurface([10]);
+    const replacer = createMenuReplacer({ resolveSurface: () => surface });
+    const { ctx } = createMockCtx(99);
+
+    await replacer.replaceMenu(ctx, {
+      text: "with chart",
+      chartFileIdList: ["file-a"],
+      shouldKeepPressedMessage: true,
+    });
+
+    expect(tracker.cleanup).toHaveBeenCalledWith("123", 99);
+    expect(telegram.deleteMessage).toHaveBeenCalledTimes(1);
+    expect(telegram.deleteMessage).toHaveBeenCalledWith(123, 10);
+    expect(telegram.deleteMessage).not.toHaveBeenCalledWith(123, 99);
+    expect(tracker.set).toHaveBeenCalledWith("123", [700, 999]);
+  });
+
+  it("without the flag the pressed message is deleted in both replace paths", async () => {
+    const withoutCharts = createMockSurface([10]);
+    const withoutChartsReplacer = createMenuReplacer({
+      resolveSurface: () => withoutCharts.surface,
+    });
+
+    await withoutChartsReplacer.replaceMenu(createMockCtx(99).ctx, { text: "menu" });
+
+    expect(withoutCharts.tracker.cleanup).toHaveBeenCalledWith("123");
+    expect(withoutCharts.telegram.deleteMessage).toHaveBeenCalledWith(123, 10);
+    expect(withoutCharts.telegram.deleteMessage).toHaveBeenCalledWith(123, 99);
+
+    const withCharts = createMockSurface([10]);
+    const withChartsReplacer = createMenuReplacer({
+      resolveSurface: () => withCharts.surface,
+    });
+
+    await withChartsReplacer.replaceMenu(createMockCtx(99).ctx, {
+      text: "menu",
+      chartFileIdList: ["file-a"],
+    });
+
+    expect(withCharts.telegram.deleteMessage).toHaveBeenCalledWith(123, 10);
+    expect(withCharts.telegram.deleteMessage).toHaveBeenCalledWith(123, 99);
+  });
+});
+
 describe("createMenuReplacer.deleteTrackedMessages", () => {
   it("cleans up and deletes tracked messages", async () => {
     const { surface, tracker, telegram } = createMockSurface([1, 2]);

@@ -247,11 +247,14 @@ function createMenuReplacer(args: CreateMenuReplacerArgs): MenuReplacer {
       return null;
     }
 
-    const callbackMessageId = getCallbackMessageId(ctx);
-    const trackedIdList = surface.tracker.cleanup(surface.chatId);
+    const pressedMessageId = getCallbackMessageId(ctx);
+    const shouldKeepPressedMessage = replaceArgs.shouldKeepPressedMessage === true;
+    const trackedIdList = shouldKeepPressedMessage
+      ? surface.tracker.cleanup(surface.chatId, pressedMessageId)
+      : surface.tracker.cleanup(surface.chatId);
     const messageIdList = buildMessageIdListToDelete({
       trackedIdList,
-      callbackMessageId,
+      callbackMessageId: shouldKeepPressedMessage ? undefined : pressedMessageId,
     });
 
     if (replaceArgs.shouldCloseOnly === true) {

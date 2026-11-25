@@ -21,10 +21,19 @@ type MenuLogFunction = (
 type ResolveSurface = (ctx: Context | null) => MenuSurface | null;
 
 type ReplaceMenuArgs =
-  | { shouldCloseOnly: true; isCurrent?: () => boolean }
+  | {
+      shouldCloseOnly: true;
+      isCurrent?: () => boolean;
+      /** The pressed (callback) message is not a menu screen (a notice or an outcome message whose button
+       *  opens a menu): it is neither deleted nor edited, and is left out of the tracked list too. */
+      shouldKeepPressedMessage?: boolean;
+    }
   | {
       shouldCloseOnly?: false;
       isCurrent?: () => boolean;
+      /** The pressed (callback) message is not a menu screen (a notice or an outcome message whose button
+       *  opens a menu): it is neither deleted nor edited, and is left out of the tracked list too. */
+      shouldKeepPressedMessage?: boolean;
       text: string;
       /** Raw buttons, or the markup of a keyboard from the keyboard builder (`buildRows(...).reply_markup`). */
       replyMarkup?: RawInlineKeyboardMarkup | InlineKeyboard["reply_markup"];

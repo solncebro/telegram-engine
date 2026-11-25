@@ -130,6 +130,16 @@ await instance.launch();
 instance.bot.command("ping", (ctx) => ctx.reply("pong"));
 ```
 
+Каждый бот из `createBot` сразу получает защиту MarkdownV2 (`installMarkdownV2Guard`): любой текст и подпись с `parse_mode: "MarkdownV2"` — и через `bot.telegram`, и через `ctx.reply` / `ctx.editMessageText` — перед отправкой проходит `repairMarkdownV2`. Если Telegram всё равно отвечает `can't parse entities`, сообщение один раз отправляется простым текстом. Настройки меняются и после создания бота:
+
+```typescript
+configureMarkdownV2Guard(instance.bot, {
+  allowedMarkupList: ["bold", "italic", "code"],
+  onRepair: ({ method, firstLine, repairList }) => logger.warn("MarkdownV2 repaired", { method, firstLine, repairList }),
+  onParseFailure: ({ method, error }) => logger.error("MarkdownV2 refused", { method, error }),
+});
+```
+
 #### createAccessControl — Контроль доступа
 
 ```typescript
@@ -720,6 +730,10 @@ await sender.sendMessage({
   - `markdownV2Builder.spoiler(text)` → `||text||`
   - `markdownV2Builder.link(text, url)` → `[text](url)`
   - `markdownV2Builder.escape(text)` → экранирование без маркеров
+
+- **`repairMarkdownV2(text, { allowedMarkupList? }): { text, repairList }`** — Починка уже собранного MarkdownV2 (куски экранированы, маркеры расставлены вручную). Принимаемый Telegram текст возвращается без изменений; всё, что Telegram отверг бы (неэкранированные спецсимволы, маркер без пары, перекрёстные маркеры, одиночная обратная косая черта, разметка вне `allowedMarkupList`), экранируется, ничего не удаляется. Повторный вызов ничего не меняет. `repairMarkdownV2("Entry: not placed (busy)").text` → `Entry: not placed \(busy\)`. Вызывается автоматически для всех ботов из `createBot`.
+
+- **`stripMarkdownV2(text, { allowedMarkupList? }): string`** — Простой текст тем же разбором: маркеры убраны, экранирование снято, ссылка заменена своим текстом.
 
 #### Разбиение длинных сообщений
 

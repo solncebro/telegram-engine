@@ -74,6 +74,10 @@ describe("exports", () => {
     "DEFAULT_WATCHDOG_INTERVAL_MS",
     "DEFAULT_PROBE_TIMEOUT_MS",
     "mapJoinedChannelList",
+    "installMarkdownV2Guard",
+    "configureMarkdownV2Guard",
+    "repairMarkdownV2",
+    "stripMarkdownV2",
   ];
 
   it.each(expectedExportList)("should export %s", (exportName) => {

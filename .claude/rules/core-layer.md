@@ -37,7 +37,7 @@ createBot({ botToken, botName, onError? }) → BotInstance
 
 Создаёт Telegraf-инстанс. **Не вызывает `launch()` автоматически** — потребитель решает когда запускать.
 
-При создании автоматически вызывает `applyBotCrashGuard` — один упавший handler не останавливает long polling для всего бота.
+При создании автоматически вызывает `installMarkdownV2Guard` (первым, до любых middleware) и `applyBotCrashGuard` — один упавший handler не останавливает long polling для всего бота.
 
 Возвращает:
 - `bot` — сырой Telegraf-инстанс для регистрации хендлеров.
@@ -55,6 +55,20 @@ applyBotCrashGuard(bot, { onError? }) → void
 
 - `onError(error, update)` — опциональный callback с ошибкой и `ctx.update` упавшего handler'а.
 - Вызывается автоматически из `createBot`; можно вызвать отдельно для сырого Telegraf-инстанса.
+
+## markdownV2Guard.ts
+
+```
+installMarkdownV2Guard(bot) → void
+configureMarkdownV2Guard(bot, { allowedMarkupList?, onRepair?, onParseFailure? }) → void
+```
+
+Оборачивает `callApi` клиента бота и (первым middleware) клиента, который telegraf создаёт на каждое обновление (`new Telegram(...)` в `handleUpdate`; иначе `ctx.reply` шёл бы мимо). Клиент помечается в `WeakSet` и дважды не оборачивается; повторная установка на тот же бот ничего не делает.
+
+- При `parse_mode === "MarkdownV2"` чинит `text` и `caption` через `repairMarkdownV2`; элементы `media` (массив `sendMediaGroup`, объект `editMessageMedia`) — по своему `parse_mode`. Полезная нагрузка вызывающего не меняется (поверхностные копии).
+- Непустой `repairList` → `onRepair({ method, firstLine, repairList })`.
+- Ответ 400 с `can't parse entities` → `onParseFailure({ method, text, error })` и одна повторная отправка простым текстом (`parse_mode` убран, текст через `stripMarkdownV2`); её ошибка выбрасывается. Остальные ошибки (429, сеть) выбрасываются как есть — повторы `runWithSendRetry` работают как прежде.
+- Настройки хранятся в `WeakMap` по боту и читаются в момент вызова. По умолчанию все виды разметки, `console.warn` / `console.error` с префиксом `[telegram-engine]`. Брошенное исключение колбэка отправку не останавливает.
 
 ## sender.ts
 

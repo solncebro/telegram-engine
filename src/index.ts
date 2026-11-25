@@ -2,6 +2,7 @@ export { Context, Markup, Telegraf } from "telegraf";
 
 export { createBot } from "./core/createBot";
 export { applyBotCrashGuard } from "./core/botCrashGuard";
+export { installMarkdownV2Guard, configureMarkdownV2Guard } from "./core/markdownV2Guard";
 export { createBotRegistry } from "./core/botRegistry";
 export { createSender } from "./core/sender";
 export { createAccessControl } from "./core/accessControl";
@@ -47,6 +48,7 @@ export {
   formatClickableText,
   markdownV2Builder,
 } from "./message/markdownV2";
+export { repairMarkdownV2, stripMarkdownV2 } from "./message/markdownV2Repair";
 export { splitMessageToChunkList, splitMessageByBoundary, sendSplitMessage, TELEGRAM_MESSAGE_SPLIT_LIMIT } from "./message/splitMessage";
 export type { SendSplitMessageArgs } from "./message/splitMessage";
 export { logFailedTelegramAlert } from "./message/telegramAlert";
@@ -119,6 +121,20 @@ export type {
 } from "./types/bot.types";
 
 export type { BotCrashGuardArgs } from "./core/botCrashGuard";
+
+export type {
+  MarkdownV2RepairEvent,
+  MarkdownV2ParseFailureEvent,
+  MarkdownV2GuardOptions,
+} from "./types/markdownV2Guard.types";
+
+export type {
+  MarkdownV2MarkupKind,
+  MarkdownV2RepairReason,
+  MarkdownV2RepairItem,
+  RepairMarkdownV2Options,
+  RepairMarkdownV2Result,
+} from "./types/markdownV2Repair.types";
 
 export type {
   FieldConfig,

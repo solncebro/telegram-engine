@@ -62,9 +62,9 @@ src/index.ts (barrel exports — единственная точка входа)
 
 | Файл | Содержание |
 |------|-----------|
-| [core-layer.md](.claude/rules/core-layer.md) | createBot, botRegistry, sender, accessControl, accessGuard — жизненный цикл ботов |
+| [core-layer.md](.claude/rules/core-layer.md) | createBot, markdownV2Guard, botRegistry, sender, accessControl, accessGuard — жизненный цикл ботов |
 | [menu-layer.md](.claude/rules/menu-layer.md) | callbackEncoder, keyboardBuilder, navigationSchema, menuRouter, actionRouter |
-| [message-and-input.md](.claude/rules/message-and-input.md) | escapeMarkdownV2Text, escapeMarkdownV2WithFormatting, formatClickableText, markdownV2Builder, splitMessage, messageTracker, deleteMessageList, inputStateManager, inputValidator, numericSettingInput, itemListEditor |
+| [message-and-input.md](.claude/rules/message-and-input.md) | escapeMarkdownV2Text, escapeMarkdownV2WithFormatting, formatClickableText, markdownV2Builder, repairMarkdownV2, stripMarkdownV2, splitMessage, messageTracker, deleteMessageList, inputStateManager, inputValidator, numericSettingInput, itemListEditor |
 | [broadcast-and-command.md](.claude/rules/broadcast-and-command.md) | broadcaster, reporter, commandRegistrar, parseYesNoArgument, buildCommandNameFromKey |
 | [types-and-dependencies.md](.claude/rules/types-and-dependencies.md) | Все типы, граф зависимостей между модулями |
 | [user-client.md](.claude/rules/user-client.md) | createUserClient (gramjs): модель сообщения, диспетчер, альбомы, история, приглашения, сторож соединения |

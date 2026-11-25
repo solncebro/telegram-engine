@@ -82,8 +82,10 @@ Alias для `ReturnType<typeof Markup.inlineKeyboard>` из Telegraf.
 | Модуль | Зависит от |
 |--------|-----------|
 | `core/botRegistry` | `core/createBot`, `core/sender`, `core/accessControl` |
-| `core/createBot` | `core/botCrashGuard`, Telegraf, `types/bot.types` |
+| `core/createBot` | `core/botCrashGuard`, `core/markdownV2Guard`, Telegraf, `types/bot.types` |
 | `core/botCrashGuard` | Telegraf |
+| `core/markdownV2Guard` | `message/markdownV2Repair`, `utils/errorDescription`, `types/markdownV2Guard.types`, Telegraf |
+| `message/markdownV2Repair` | `types/markdownV2Repair.types` |
 | `core/sender` | `core/sendRetry`, `types/bot.types` |
 | `menu/menuTree` | `menu/navigationSchema`, `types/menu.types`, `types/keyboard.types` |
 | `menu/menuReplacer` | `menu/menuMessageList`, `message/telegramEditError`, `types/lifecycle.types`, `types/message.types` |
