@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.1
+
+Send retry is now public.
+
+### Features
+
+**Core**
+- **`runWithSendRetry(operation, onLog?)`** — Exported from the package root. The same retry `createSender().sendMessage` uses since 0.7.0: on a 429 answer up to 3 retries after the pause Telegram asked for (at least 1 s); on a network failure (`ETIMEDOUT`, `ECONNRESET`, `fetch failed`) up to 2 retries after 1 s and 3 s; other errors and exhausted retries are thrown. Lets a consumer wrap its own Telegram calls (photos, albums, edits) without copying the logic.
+
 ## 0.8.0
 
 MarkdownV2 guard on every bot: one unescaped character no longer costs the whole message.

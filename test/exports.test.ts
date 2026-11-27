@@ -6,6 +6,7 @@ describe("exports", () => {
     "applyBotCrashGuard",
     "createBotRegistry",
     "createSender",
+    "runWithSendRetry",
     "createAccessControl",
     "createCallbackEncoder",
     "createKeyboardBuilder",

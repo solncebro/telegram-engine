@@ -5,6 +5,7 @@ export { applyBotCrashGuard } from "./core/botCrashGuard";
 export { installMarkdownV2Guard, configureMarkdownV2Guard } from "./core/markdownV2Guard";
 export { createBotRegistry } from "./core/botRegistry";
 export { createSender } from "./core/sender";
+export { runWithSendRetry } from "./core/sendRetry";
 export { createAccessControl } from "./core/accessControl";
 export { createAccessGuard } from "./core/accessGuard";
 

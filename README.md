@@ -1466,6 +1466,7 @@ bot.bot.action("order_cancel", async (ctx) => {
 | `createBot` | core | Одиночный Telegraf-инстанс (с crash guard) |
 | `applyBotCrashGuard` | core | Защита long polling от падения одного handler'а |
 | `createSender` | core | Примитивы отправки (`sendMessage` с `replyMarkup`, `editMessageReplyMarkup`), привязанные к боту |
+| `runWithSendRetry` | core | Повтор вызова Telegram: при ответе 429 до 3 повторов с паузой, которую просит Telegram; при сетевом сбое до 2 повторов (1 с и 3 с). Тот же, что внутри `createSender().sendMessage` |
 | `createAccessControl` | core | Белый список peer ID (`shouldAllowAllWhenEmpty`) |
 | `createAccessGuard` | core | Единые ворота для всех видов обновлений: `guard`, `middleware`, журнал чужих чатов |
 | `createCallbackEncoder` | menu | Кодирование callback_data (64-байтный лимит) |

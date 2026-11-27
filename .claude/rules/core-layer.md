@@ -103,6 +103,8 @@ createSender({ getBot, accessControl?, onLog? }) → TelegramSender
 - Сетевой сбой (`ETIMEDOUT`, `ECONNRESET`, `fetch failed` в коде, причине или тексте ошибки): до 2 повторов с паузами 1000 и 3000 мс (`"The send was lost on the network, retrying"`).
 - Остальные ошибки и исчерпание повторов — исключение пробрасывается.
 
+С 0.8.1 `runWithSendRetry` экспортируется из корня пакета: потребитель оборачивает им свои вызовы Telegram (фото, альбомы, правки), не копируя логику.
+
 ## botRegistry.ts
 
 ```
